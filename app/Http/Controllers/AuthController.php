@@ -33,6 +33,13 @@ class AuthController extends Controller
             ]);
         }
 
+        // Un administrador nuevo debe ser aprobado antes de entrar
+        if (! $usuario->aprobado) {
+            throw ValidationException::withMessages([
+                'email' => 'Tu cuenta está pendiente de aprobación.',
+            ]);
+        }
+
         Auth::login($usuario);
         $request->session()->regenerate();
 
@@ -85,6 +92,15 @@ class AuthController extends Controller
         unset($data['institucion'], $data['departamento']);
 
         $usuario = User::create($data);
+
+        // El administrador queda pendiente y no inicia sesión
+        if ($usuario->rol === 'administrador') {
+            $usuario->forceFill(['aprobado' => false])->save();
+
+            return redirect()->route('login')->withErrors([
+                'email' => 'Registro recibido. Tu correo es ' . $email . ' y está pendiente de aprobación.',
+            ]);
+        }
 
         Auth::login($usuario);
         $request->session()->regenerate();

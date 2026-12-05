@@ -47,6 +47,7 @@ jobs:
           --path=database/migrations/2026_12_04_000001_add_cerrado_to_materias.php
           --path=database/migrations/2026_12_04_000002_add_fechas_cierre_to_materias.php
           --path=database/migrations/2026_12_05_000000_hash_contrasenas_usuarios.php
+          --path=database/migrations/2026_12_05_000001_add_aprobado_to_usuarios.php
 
       - uses: actions/setup-node@v4
         with:
