@@ -1,0 +1,67 @@
+name: Pruebas Playwright
+
+on: [push]
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    env:
+      DB_CONNECTION: mysql
+      DB_HOST: 127.0.0.1
+      DB_PORT: 3306
+      DB_DATABASE: edutrack
+      DB_USERNAME: root
+      DB_PASSWORD: root
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -proot"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: pdo_mysql, mbstring
+
+      - run: composer install --no-interaction
+      - run: cp .env.example .env && php artisan key:generate
+
+      - name: Cargar base de datos
+        run: mysql -h127.0.0.1 -uroot -proot < database/EduTrack.sql
+
+      - name: Migraciones nuevas
+        run: >
+          php artisan migrate --force
+          --path=database/migrations/2026_12_03_000000_add_hora_cierre_to_tareas.php
+          --path=database/migrations/2026_12_03_000001_add_nota_to_entregas.php
+          --path=database/migrations/2026_12_04_000000_add_parcial_to_tareas.php
+          --path=database/migrations/2026_12_04_000001_add_cerrado_to_materias.php
+          --path=database/migrations/2026_12_04_000002_add_fechas_cierre_to_materias.php
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+
+      - name: Encender EduTrack
+        run: php artisan serve &
+
+      - run: sleep 5
+      - run: npx playwright test
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reporte-playwright
+          path: playwright-report
