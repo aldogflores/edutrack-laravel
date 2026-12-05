@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Models\Institucion;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -26,7 +27,7 @@ class AuthController extends Controller
 
         $usuario = User::where('email', $credentials['email'])->first();
 
-        if (! $usuario || $credentials['contrasena'] !== $usuario->contrasena) {
+        if (! $usuario || ! Hash::check($credentials['contrasena'], $usuario->contrasena)) {
             throw ValidationException::withMessages([
                 'email' => 'Las credenciales no coinciden con nuestros registros.',
             ]);
@@ -100,4 +101,4 @@ class AuthController extends Controller
 
         return redirect()->route('home');
     }
-}   
+}
